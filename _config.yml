@@ -1,0 +1,24 @@
+title: Didymus
+description: When a new AI model comes out, which kinds of work should move to it, and how sure can you be? A statistical check with an interactive demo.
+author: Trevor Wrobleski
+url: "https://trevorwrobleski.github.io"
+baseurl: "/Didymus"
+markdown: kramdown
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+exclude:
+  - README.md
+  - LICENSE
+  - requirements.txt
+  - didymus
+  - examples
+  - scripts
+  - "*.py"
+  - .git
+  - .github
+  - .gitignore
+  - Gemfile
+  - Gemfile.lock
