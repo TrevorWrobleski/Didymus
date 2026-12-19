@@ -1,62 +1,158 @@
-"""Print the verdict table for one simulated benchmark run.
-
-    python examples/report.py
-    python examples/report.py --miss-cost 2000 --needless 1.0 --scale 2 --seed 4
-"""
+"""Run a paired comparison on the example or a local CSV export."""
 
 import argparse
-import sys
+import csv
+
+from collections import defaultdict
+from math import isfinite
 from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from didymus import SCENARIO, analyze, policy_table, simulate  # noqa: E402
+from didymus.core import fit, price, break_even
+from didymus.scenario import ROUTINES, benchmark
+
+
+def read_csv(path, binary=False):
+    labels = ("pass", "miss") if binary else ("pass", "miss", "message")
+    j = len(labels)
+
+    groups = defaultdict(list)
+    seen = set()
+
+    required = {
+        "task_id", "routine", "a", "b", "cost_a", "cost_b"
+    }
+
+    with Path(path).open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError("Missing required CSV columns.")
+
+        for line, row in enumerate(reader, start=2):
+            if any(
+                row.get(key) is None or not row[key].strip()
+                for key in required
+            ):
+                raise ValueError(f"Missing value on line {line}.")
+
+            task = row["task_id"].strip()
+            routine = row["routine"].strip()
+
+            if task in seen:
+                raise ValueError(f"Duplicate task ID: {task}")
+
+            seen.add(task)
+
+            a = row["a"].strip().lower()
+            b = row["b"].strip().lower()
+
+            if a not in labels or b not in labels:
+                raise ValueError(f"Invalid outcome on line {line}.")
+
+            ca = float(row["cost_a"])
+            cb = float(row["cost_b"])
+
+            if not all(isfinite(c) and c >= 0 for c in (ca, cb)):
+                raise ValueError(f"Invalid expense on line {line}.")
+
+            groups[routine].append(
+                (labels.index(a), labels.index(b), ca - cb)
+            )
+
+    if not groups:
+        raise ValueError("The benchmark is empty.")
+
+    result = []
+
+    for name, records in groups.items():
+        table = np.zeros((j, j), dtype=int)
+
+        for a, b, gap in records:
+            table[a, b] += 1
+
+        gap = float(np.mean([r[2] for r in records]))
+
+        result.append((name, table, gap))
+
+    return result
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--miss-cost", type=float, default=3000, help="credits one missed result costs")
-    parser.add_argument("--needless", type=float, default=0.5, help="a needless message as a share of a missed result")
-    parser.add_argument("--scale", type=int, default=1, help="benchmark size as a multiple of 42 tasks")
-    parser.add_argument("--seed", type=int, default=3)
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument("csv", nargs="?")
+    parser.add_argument("--sample", type=int, default=0)
+    parser.add_argument("--scale", type=int, default=1)
+    parser.add_argument("--miss", type=float, default=6.0)
+    parser.add_argument("--message", type=float, default=0.25)
+    parser.add_argument("--prior", type=float, default=1.0)
+    parser.add_argument("--threshold", type=float, default=0.90)
+    parser.add_argument("--binary", action="store_true")
+
     args = parser.parse_args()
 
-    run = simulate(np.random.default_rng(args.seed), scale=args.scale)
-    result = analyze(run, args.miss_cost, args.needless)
-    total_a = sum(r["passes_a"] for r in result["rows"])
-    total_b = sum(r["passes_b"] for r in result["rows"])
-    total_n = sum(r["n"] for r in result["rows"])
+    if args.csv:
+        groups = read_csv(args.csv, binary=args.binary)
+    else:
+        if args.binary:
+            parser.error("--binary is intended for external CSV data.")
 
-    print(f"Simulated run: {total_n} tasks. A passed {total_a}, B passed {total_b}.")
-    print(f"A missed result costs {args.miss_cost:,.0f} credits; a needless message counts as "
-          f"{args.needless:g} of one.\n")
-    header = f"{'Kind of work':36} {'Tasks':>5} {'A/B passes':>11} {'P(switch pays)':>15} {'Net credits per 100 tasks (80%)':>36}  Verdict"
-    print(header)
-    print("-" * len(header))
-    for r in result["rows"]:
-        net = f"{r['net_per_100']:+,.0f} ({r['net_low_per_100']:+,.0f} to {r['net_high_per_100']:+,.0f})"
-        verdict = r["verdict"]
-        if r["more_tasks"]:
-            verdict += f", about {r['more_tasks']} more tasks would settle it"
-        elif r["near_break_even"]:
-            verdict += ", near break-even"
-        print(f"{r['kind']:36} {r['n']:>5} {r['passes_a']:>5} / {r['passes_b']:<3} {r['p_switch']:>15.2f} {net:>36}  {verdict}")
+        tables = benchmark(args.sample, args.scale)
 
-    p = result["pooled"]
-    print(f"\nDoes the better model depend on the kind of work? I-squared = {p['i2']:.0%}, "
-          f"Q = {p['q']:.1f} on {p['df']} df, p = {p['p_value']:.3f}.")
+        groups = [
+            (r.name, t, r.gap)
+            for r, t in zip(ROUTINES, tables)
+        ]
 
-    switched = [k for k, m in result["rule"].items() if m == "B"]
-    print("\nRule from this run:", ("B for " + ", ".join(switched) + "; A elsewhere.") if switched else "keep A everywhere.")
-    table = policy_table(SCENARIO, result["rule"], args.miss_cost, args.needless)
-    print("\nExpected per 100 new tasks (exact, because the data are simulated):")
-    print(f"{'':28} {'Missed':>8} {'Needless':>9} {'Credits':>10} {'Net cost':>10}")
-    for name in ["Always A", "Always B", "Rule from this run", "Random mix, same budget"]:
-        row = table[name]
-        print(f"{name:28} {row['missed']:>8.1f} {row['needless']:>9.1f} {row['credits']:>10,.0f} {row['net']:>10,.0f}")
-    print(f"\nAgainst always A, the rule fixes about {table['fixes_per_100']:.1f} failed tasks per 100 "
-          f"and breaks about {table['breaks_per_100']:.1f}.")
+    message = 0.0 if args.binary else args.message
+
+    print(f"Miss: {args.miss:.2f}; message: {message:.2f}")
+    print(f"Total prior concentration: {args.prior:g}")
+    print()
+
+    for name, table, gap in groups:
+        model = fit(table, gap, mass=args.prior)
+
+        result = price(
+            model,
+            args.miss,
+            message,
+            threshold=args.threshold,
+        )
+
+        crossing, direction = break_even(model, message)
+
+        print(f"{name} ({int(table.sum())} paired tasks)")
+        print(f" Decision: {result.action}")
+        print(f" Probability B costs less: {result.probability:.1%}")
+
+        print(
+            f" Expected net saving / 100: "
+            f"{100 * result.mean:+,.2f}"
+        )
+
+        print(
+            f" 80% credible interval / 100: "
+            f"[{100 * result.low:,.2f}, {100 * result.high:,.2f}]"
+        )
+
+        print(
+            f" Opportunity loss / 100: "
+            f"A {100 * result.loss_a:,.2f}; "
+            f"B {100 * result.loss_b:,.2f}"
+        )
+
+        if crossing is not None:
+            print(
+                f" B has lower expected cost {direction} "
+                f"a miss cost of {crossing:,.2f}."
+            )
+        else:
+            print(f" Miss-price sensitivity: {direction}")
+
+        print()
 
 
 if __name__ == "__main__":

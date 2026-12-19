@@ -1,7 +1,20 @@
-"""Didymus: evidence for changing which model handles each kind of work."""
+"""Paired model comparisons."""
 
-from .core import analyze, decide, paired_difference, policy_table, pool
-from .scenario import SCENARIO, prefix, simulate
+from .core import (
+    fit,
+    price,
+    excess,
+    expected_value,
+    posterior_mean,
+    directional_mean,
+    break_even,
+)
 
-__all__ = ["analyze", "decide", "paired_difference", "policy_table", "pool",
-           "SCENARIO", "prefix", "simulate"]
+from .scenario import (
+    ROUTINES,
+    GAPS,
+    VOLUMES,
+    WORLD,
+    COMMON,
+    benchmark,
+)

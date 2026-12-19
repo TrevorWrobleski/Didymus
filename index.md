@@ -1,75 +1,66 @@
 ---
+layout: default
 title: Didymus
-description: When a new AI model comes out, which kinds of work should move to it, and how sure can you be? A statistical check with an interactive demo.
+description: When is it worth paying for a more expensive language model? An investigation using paired benchmark results.
+demo: true
 ---
 
 # Didymus
 
-Each new model release puts the same question to a team that runs an AI agent: should some of the work move to the new model? Usually the evidence is one benchmark run of a few dozen tasks.
+In July, Viktor reported that GPT-5.6 Sol and Claude Fable 5 both scored 76% on its adjusted benchmark. It cost $33.55 to run Sol and $96.35 to run Fable. My first question on reading the [results](https://viktor.com/research/gpt-5-6-vs-claude-agent-benchmark) was what, if anything, Viktor got for the additional $62.80.
 
-Viktor's July 2026 benchmark shows why that evidence is hard to read. GPT-5.6 Sol and Claude Fable 5 tied at 76% on the adjusted score, and Fable cost about three times as much. They failed on different tasks: the GPT models stopped digging too early when gathering months of history, and the Claude models messaged a user after a sync found nothing new. The post also estimated that a single run carries two to three tasks of noise ([Viktor, July 2026](https://viktor.com/research/gpt-5-6-vs-claude-agent-benchmark)).
+The authors give a reasonably good answer. Asked to collect information from three months of company history, the GPT models stopped looking too soon. The Claude models completed the task. On another occasion, a scheduled sync found nothing new to report, and the Claude models informed the user of this fact when the instructions were to say nothing.
 
-This project turns a run like that into a decision for each kind of work: switch, keep, or too close to call. Each verdict comes with the probability behind it, the credits at stake, and for close calls, an estimate of how many more tasks would settle it.
+It is easy enough, having seen the results, to say which model one would have preferred in either case. I am considerably more interested in whether one could have made that distinction beforehand.
 
-## Try it
+Viktor already allows a team to choose a model for an individual [scheduled routine](https://viktor.com/docs/scheduled-tasks) or [channel](https://viktor.com/docs/settings-overview). I would like to build a tool to help determine when it is worth doing so. This is my proposal for the [Builder Fellowship](https://viktor.com/fellowship) in February 2027.
 
-The data are simulated. Model A is the current default. Model B is a new release that costs about a third as much. In the first run shown, both pass 32 of 42 tasks, but not the same 32.
+## How much does the cheaper model save?
 
-<div id="demo" class="demo" data-seed="2092"></div>
-<noscript><p>The demo needs JavaScript. The animations below show the same steps.</p></noscript>
-<script src="{{ site.baseurl }}/assets/demo.js" defer></script>
+Suppose it costs 90 cents to prepare a weekly account brief using one model and 30 cents using another. Switching saves $31.20 a year. If the person responsible for the brief costs the company $60 an hour, one additional half hour spent correcting it would account for nearly the entire saving.
 
-Some things to try:
+For a single weekly report, I doubt I would spend much time investigating the matter. For a company running several thousand routines on behalf of its customers, it seems a question worth answering.
 
-- Press **Rerun benchmark** a few times. The "more passes" column changes often. The verdicts change much less, and the note under the table counts both.
-- Raise the cost of a missed result. Research stops being worth switching, even though B saves credits on every research task.
-- Make a needless message cost as much as a missed result. Status questions move toward B, although the two models pass them about equally often.
-- Increase the benchmark to 168 tasks. More of the close calls resolve.
+The following example is constructed. A is the current model and B costs a third as much. Both complete 38 of the first 50 tasks successfully, although they do not complete the same 38.
 
-## How it works
+{% include demo.html %}
 
-The method does three jobs and then plans the next tests. The formulas are on the [method page](method.md).
+In the original example, B misses five account brief results that A gets right. Allowing for the small number of observations, the estimated saving disappears if an additional missed result costs more than $1.80.
 
-### Separate real differences from noise
+Try changing that assumption. Then draw another sample without changing the costs. The distinction is worth making. In the first case, we disagree about the value of the work. In the second, we are uncertain about the performance of the models.
 
-<picture>
-  <source srcset="assets/rerun_noise.png" media="(prefers-reduced-motion: reduce)">
-  <img src="assets/rerun_noise.gif" width="800" height="450" loading="lazy" alt="Two models with the same true pass rate are rerun 30 times on the same 42 tasks. The model with more passes changes 11 times, while almost every gap stays inside the band that noise alone would produce.">
-</picture>
+All prices and frequencies in this example are illustrative. They are neither Viktor's charges nor estimates of its operating costs.
 
-Both models attempt the same tasks, so task difficulty cancels out. A task that both models pass, or both fail in the same way, says nothing about which one is better; only the disagreements count. The output is a probability rather than a winner, so a two-task gap in one run does not become a decision.
+## Does knowing the task actually help?
 
-### Recognize regimes and borrow strength
+Viktor has published the results of its comparison, but I do not have its individual task records. There is, however, a similar comparison one can make using public data.
 
-<picture>
-  <source srcset="assets/regimes_pooling.png" media="(prefers-reduced-motion: reduce)">
-  <img src="assets/regimes_pooling.gif" width="800" height="450" loading="lazy" alt="Forest plot of the pass-rate gap between the models for four kinds of work. In the first case, research favors A and scheduled syncs favor B, and pooling leaves them apart. In the second case, the kinds of work are alike, and pooling pulls them toward the overall gap.">
-</picture>
+On [SWE-bench Verified](https://www.swebench.com/), Gemini 3 Flash and MiniMax M2.5 each resolved 379 of 500 software issues using the same version of mini-SWE-agent. The reported costs were approximately $178 and $37, respectively.
 
-A regime is a kind of work, identifiable before a task starts, where a different model wins by more than noise would explain. The method estimates how much the gap between the models varies from one kind of work to another. When the spread is about what noise produces, every kind is pulled toward the overall result, and one default is enough. When the spread is larger, each kind keeps most of its own estimate, and defaults can differ by kind of work. Kinds with few tasks are pulled the most, so six lucky tasks cannot set a default.
+Before attempting an issue, we know which repository it comes from. Suppose we simply use whichever model has resolved more issues in that repository, choosing MiniMax in the event of a tie.
 
-### Price the decision
+{% if site.data.swebench %}
 
-<picture>
-  <source srcset="assets/pricing.png" media="(prefers-reduced-motion: reduce)">
-  <img src="assets/pricing.gif" width="800" height="450" loading="lazy" alt="Four panels show the net credits per task from switching to B as the cost of a missed result rises from 0 to 8,000 credits. Research moves from switch to keep, status questions and stale-instruction cleanup move from switch to too close to call, and scheduled syncs stay on switch.">
-</picture>
+{% include table.html report=site.data.swebench.main %}
 
-Switching pays when the credits saved outweigh the expected cost of the extra failures. The team decides what a missed result costs in credits, and whether a needless message costs less, the same, or more. A rule is then compared with a random mix of the two models that spends the same credits. Any blend of a cheap model and an expensive one spends less than the expensive one alone, so spending less proves nothing. Beating the random mix shows that the rule sends each kind of work to the model that handles it better.
+{{ site.data.swebench.interpretation }}
 
-### Plan the next tests
+There is a further difficulty with the first estimate. Even if the repository told us nothing about which model would win a disagreement, we could still improve on the aggregate score by looking through the results and choosing the better model for each repository.
 
-<picture>
-  <source srcset="assets/evidence.png" media="(prefers-reduced-motion: reduce)">
-  <img src="assets/evidence.gif" width="800" height="450" loading="lazy" alt="Bars show the chance that switching to B pays for each kind of work as the benchmark grows from 42 to 252 tasks. Scheduled syncs settle on switch almost at once, research settles on keep at about 125 tasks, stale-instruction cleanup only at the end, and status questions never settle because they sit near break-even.">
-</picture>
+Keeping the overall scores and the location of every disagreement fixed, I calculated how much improvement we would expect from doing precisely this under that assumption.
 
-For each close call, the method estimates how many more tasks of that kind would likely settle it, assuming the current estimate holds. New tasks can then go where they might change a decision. When a kind of work sits near break-even, the report says so: either choice costs about the same, and more testing buys little.
+{{ site.data.swebench.null_result }}
 
-## What this does not do
+{% endif %}
 
-It does not route requests. A router picks a model for each request as it arrives, following rules that someone has already set. This check runs before those rules change. It asks whether the evidence supports the change, and whether the change is worth the credits.
+The [method page]({{ '/method.html' | relative_url }}) gives the calculation, the results of applying cost-sensitive rules to the same data, and a simulation study of when it helps to combine evidence across tasks.
 
-## Status
+## What I would build in Warsaw
 
-This is a concept demo. Everything here runs on simulated data, and nothing uses Viktor's data or code. The full version is my proposal for the Viktor Fellowship in February 2027, described in the [four-week plan](plan.md). The Python prototype behind these figures is in the [repository]({{ site.github.repository_url | default: "https://github.com/TrevorWrobleski/Didymus" }}).
+I would like an engineer to be able to give Didymus the results of a model comparison and obtain a report showing which defaults, if any, ought to change, what those changes are likely to save, and which previously successful tasks would have failed under the proposed rule.
+
+I would also like the report to make a comparison that is easily overlooked: how much better is this arrangement than simply using the cheaper model everywhere?
+
+If the answer is very little, I would consider that a useful result.
+
+[Four-week plan]({{ '/plan.html' | relative_url }}) · [Source code]({{ site.repo }})

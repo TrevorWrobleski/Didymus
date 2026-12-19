@@ -1,0 +1,28 @@
+<div class="table-wrap" tabindex="0"
+  role="region"
+  aria-label="{{ include.report.caption | escape }}">
+  <table>
+    <caption>{{ include.report.caption | escape }}</caption>
+    <thead>
+      <tr>
+        {% for heading in include.report.headers %}
+        <th scope="col">{{ heading | escape }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for row in include.report.rows %}
+      <tr>
+        {% for cell in row %}
+        {% if forloop.first %}
+        <th scope="row">{{ cell | escape }}</th>
+        {% else %}
+        <td>{{ cell | escape }}</td>
+        {% endif %}
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

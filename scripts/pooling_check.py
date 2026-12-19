@@ -1,109 +1,240 @@
-"""When does pooling across kinds of work help?
-
-Compares the pooled method with a per-kind analysis that ignores the other kinds, in two
-simulated worlds: one where the better model depends strongly on the kind of work (the
-demo scenario) and one where B is slightly worse everywhere. Regret is the extra net cost,
-per 100 new tasks, of the chosen rule compared with the best rule given the true numbers.
-
-    python scripts/pooling_check.py
-"""
-
-import sys
-from pathlib import Path
+"""Compare model-selection policies under known data-generating processes."""
 
 import numpy as np
-from scipy.stats import norm
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from didymus import SCENARIO, analyze, paired_difference, simulate  # noqa: E402
+from didymus.core import (
+    DEFAULT_MISS,
+    DEFAULT_MESSAGE,
+    fit,
+    price,
+    posterior_mean,
+    expected_value,
+    directional_mean,
+)
 
-WEAK = [dict(s) for s in SCENARIO]
-for s, (pa, pb) in zip(WEAK, [((0.84, 0.10, 0.06), (0.78, 0.16, 0.06)),
-                               ((0.82, 0.10, 0.08), (0.76, 0.16, 0.08)),
-                               ((0.80, 0.12, 0.08), (0.75, 0.17, 0.08)),
-                               ((0.80, 0.12, 0.08), (0.72, 0.20, 0.08))]):
-    s["probs_a"], s["probs_b"] = pa, pb
+from didymus.scenario import (
+    WORLD,
+    COMMON,
+    GAPS,
+    VOLUMES,
+    ROUTINES,
+    simulate,
+)
 
-SETTINGS = [(1000, 1.0), (2000, 0.5), (3000, 0.5), (3000, 1.0), (4000, 0.5)]
-
-
-def true_net(s, lam, w):
-    fail_a = s["probs_a"][1] + w * s["probs_a"][2]
-    fail_b = s["probs_b"][1] + w * s["probs_b"][2]
-    return lam * (fail_a - fail_b) + s["credits_a"] - s["credits_b"]
-
-
-def unpooled_probabilities(run, lam, w):
-    out = []
-    for r in run:
-        p = paired_difference(r["a"], r["b"], w)
-        saved = r["credits_a"] - r["credits_b"]
-        out.append(float(norm.cdf((lam * p["mean"] + saved) / (lam * np.sqrt(p["var"])))))
-    return out
+from scripts import SITE_DATA, dump, money, table
 
 
-def plugin_probabilities(run, lam, w):
-    """Same model, but with a single DerSimonian-Laird estimate of tau plugged in."""
-    pairs = [paired_difference(r["a"], r["b"], w) for r in run]
-    means = np.array([p["mean"] for p in pairs])
-    s2 = np.array([p["var"] for p in pairs])
-    wt = 1 / s2
-    mu_fixed = np.sum(wt * means) / np.sum(wt)
-    q = np.sum(wt * (means - mu_fixed) ** 2)
-    c = np.sum(wt) - np.sum(wt**2) / np.sum(wt)
-    tau2 = max(0.0, (q - (len(means) - 1)) / c)
-    w_re = 1 / (s2 + tau2)
-    mu = np.sum(w_re * means) / np.sum(w_re)
-    shrink = s2 / (s2 + tau2)
-    m = (1 - shrink) * means + shrink * mu
-    v = (1 - shrink) * s2 + shrink**2 / np.sum(w_re)
-    saved = np.array([r["credits_a"] - r["credits_b"] for r in run])
-    return norm.cdf((lam * m + saved) / (lam * np.sqrt(v)))
+POLICIES = (
+    "Always A",
+    "Always B",
+    "One estimated default",
+    "Independent means",
+    "Directional pooling",
+    "90% rule",
+)
 
 
-def research_false_switch(reps=400, lam=3000, w=0.5):
-    """How often each version tells research to switch at 42 tasks, when switching is worse."""
-    counts = {"plug-in tau": 0, "averaged over tau": 0}
-    rng = np.random.default_rng(2026)
-    for _ in range(reps):
-        run = simulate(rng)
-        counts["plug-in tau"] += plugin_probabilities(run, lam, w)[0] >= 0.9
-        counts["averaged over tau"] += analyze(run, lam, w)["rows"][0]["p_switch"] >= 0.9
-    return {k: v / reps for k, v in counts.items()}
+def study(world, reps=1_000, seed=747, posterior_draws=2_048):
+    """Regret per 100 new tasks at the assumed production mix.
+
+    Each simulated benchmark is evaluated against the true population
+    outcome probabilities, not against the data used to fit its rule.
+    """
+    if reps < 2:
+        raise ValueError("At least two repetitions are required.")
+
+    rng = np.random.default_rng(seed)
+
+    weights = VOLUMES / VOLUMES.sum()
+
+    true_net = expected_value(
+        world, GAPS, DEFAULT_MISS, DEFAULT_MESSAGE
+    )
+
+    oracle = np.maximum(true_net, 0)
+
+    regrets = np.empty((reps, len(POLICIES)))
+
+    decisive = 0
+    wrong = 0
+    covered = 0
+    calls = 0
+
+    for i in range(reps):
+        counts = simulate(rng, world)
+
+        independent = expected_value(
+            posterior_mean(counts),
+            GAPS,
+            DEFAULT_MISS,
+            DEFAULT_MESSAGE,
+        )
+
+        pooled = expected_value(
+            directional_mean(counts),
+            GAPS,
+            DEFAULT_MISS,
+            DEFAULT_MESSAGE,
+        )
+
+        one_default = bool(weights @ independent > 0)
+
+        guarded = []
+
+        for k, (t, gap) in enumerate(zip(counts, GAPS)):
+            model = fit(
+                t,
+                gap,
+                draws=posterior_draws,
+                seed=380 + i * len(ROUTINES) + k,
+            )
+
+            result = price(
+                model,
+                DEFAULT_MISS,
+                DEFAULT_MESSAGE,
+            )
+
+            switch = result.action == "Switch to B"
+            keep = result.action == "Keep A"
+
+            guarded.append(switch)
+
+            calls += 1
+
+            covered += int(
+                result.low <= true_net[k] <= result.high
+            )
+
+            if switch or keep:
+                decisive += 1
+
+                wrong += int(
+                    (switch and true_net[k] < 0)
+                    or (keep and true_net[k] > 0)
+                )
+
+        choices = np.array([
+            np.zeros(len(ROUTINES)),
+            np.ones(len(ROUTINES)),
+            np.full(len(ROUTINES), one_default),
+            independent > 0,
+            pooled > 0,
+            guarded,
+        ], dtype=float)
+
+        # Loss relative to choosing the better model in each category
+        # with perfect knowledge of the true expected costs.
+        regrets[i] = 100 * (
+            (oracle[None, :] - choices * true_net[None, :])
+            @ weights
+        )
+
+    difference = regrets[:, 4] - regrets[:, 3]
+
+    return {
+        "regret": regrets.mean(axis=0),
+        "paired_difference": float(difference.mean()),
+        "paired_se": float(
+            difference.std(ddof=1) / np.sqrt(reps)
+        ),
+        "decisive": decisive / calls,
+        "wrong": wrong / decisive if decisive else None,
+        "coverage": covered / calls,
+    }
 
 
-def check(scenario, method, reps=200):
-    regret = wrong = decisive = calls = 0
-    for lam, w in SETTINGS:
-        nets = [true_net(s, lam, w) for s in scenario]
-        shares = [s["n"] / sum(t["n"] for t in scenario) for s in scenario]
-        for scale in (1, 2):
-            rng = np.random.default_rng(2027)
-            for _ in range(reps):
-                run = simulate(rng, scenario, scale)
-                if method == "pooled":
-                    probs = [r["p_switch"] for r in analyze(run, lam, w)["rows"]]
-                else:
-                    probs = unpooled_probabilities(run, lam, w)
-                for k, p in enumerate(probs):
-                    calls += 1
-                    if (p >= 0.9) != (nets[k] > 0):
-                        regret += shares[k] * 100 * abs(nets[k])
-                    if p >= 0.9 or p <= 0.1:
-                        decisive += 1
-                        wrong += (p >= 0.9 and nets[k] < 0) or (p <= 0.1 and nets[k] > 0)
-    runs = len(SETTINGS) * 2 * reps
-    return regret / runs, wrong / max(decisive, 1), decisive / calls
+def build(reps=1_000):
+    settings = (
+        ("Different outcomes", WORLD, 747),
+        ("Common outcomes", COMMON, 380),
+    )
+
+    outcomes = [
+        (label, study(world, reps=reps, seed=seed))
+        for label, world, seed in settings
+    ]
+
+    regret_rows = []
+
+    for i, policy in enumerate(POLICIES):
+        regret_rows.append([
+            policy,
+            *[
+                money(result["regret"][i])
+                for _, result in outcomes
+            ],
+        ])
+
+    diagnostic_rows = []
+
+    for label, result in outcomes:
+        wrong = result["wrong"]
+
+        diagnostic_rows.append([
+            label,
+            f'{result["decisive"]:.1%}',
+            "Not applicable" if wrong is None else f"{wrong:.1%}",
+            f'{result["coverage"]:.1%}',
+        ])
+
+    regret = table(
+        "Expected regret per 100 future tasks. Lower is better.",
+        ["Policy", "Different outcomes", "Common outcomes"],
+        regret_rows,
+    )
+
+    diagnostics = table(
+        "Diagnostics for the independent model and its 90% policy.",
+        [
+            "Setting",
+            "Decisive",
+            "Wrong when decisive",
+            "80% interval coverage",
+        ],
+        diagnostic_rows,
+    )
+
+    differences = []
+
+    for label, result in outcomes:
+        differences.append(
+            f'{label.lower()}: '
+            f'{money(result["paired_difference"], True)} '
+            f'(Monte Carlo SE {money(result["paired_se"])})'
+        )
+
+    note = (
+        f"Each setting uses {reps:,} independent benchmarks of "
+        f"50 paired tasks. A missed result costs $6 and an unnecessary "
+        f"message costs $0.25. The change in regret from using "
+        f"directional pooling rather than independent means is "
+        + "; ".join(differences)
+        + ". Negative differences favor pooling. The simulation uses "
+        "2,048 posterior draws per fitted category."
+    )
+
+    dump(
+        SITE_DATA / "pooling.json",
+        {
+            "regret": regret,
+            "diagnostics": diagnostics,
+            "note": note,
+        },
+    )
+
+    print()
+    print("Simulation results")
+
+    for row in regret_rows:
+        print(" | ".join(row))
+
+    print()
+    print(note)
+
+    for row in diagnostic_rows:
+        print(" | ".join(row))
 
 
 if __name__ == "__main__":
-    false_switch = research_false_switch()
-    print("Research told to switch at 42 tasks (a missed result costs 3,000 credits, a needless message half):")
-    for name, rate in false_switch.items():
-        print(f"  {name:18} {rate:.0%}")
-    print()
-    print(f"{'World':34} {'Method':10} {'Regret per 100 tasks':>21} {'Wrong when decisive':>20} {'Decisive':>9}")
-    for name, scenario in [("Better model depends on the work", SCENARIO), ("B slightly worse everywhere", WEAK)]:
-        for method in ("pooled", "unpooled"):
-            regret, wrong, decisive = check(scenario, method)
-            print(f"{name:34} {method:10} {regret:>21,.0f} {wrong:>20.1%} {decisive:>9.0%}")
+    build()

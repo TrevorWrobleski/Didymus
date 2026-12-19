@@ -1,0 +1,125 @@
+{% assign d = site.data.demo %}
+
+{% if d %}
+<section class="demo" id="demo"
+  aria-label="Interactive model comparison"
+  data-path="{{ '/assets/cases/' | relative_url }}"
+  data-samples="{{ d.samples }}">
+
+  <fieldset disabled>
+    <legend>Assumptions</legend>
+
+    <div class="controls">
+      <label>
+        Missed result
+        <select id="miss">
+          {% for amount in d.misses %}
+          <option value="{{ amount }}"
+            {% if amount == d.default_miss %}selected{% endif %}>
+            ${{ amount }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>
+        Unnecessary message
+        <select id="message">
+          {% for amount in d.messages %}
+          <option value="{{ amount }}"
+            {% if amount == d.default_message %}selected{% endif %}>
+            ${{ amount }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>
+        Benchmark size
+        <select id="size">
+          {% for size in d.sizes %}
+          <option value="{{ size }}">{{ size }} tasks</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="buttons">
+      <button type="button" id="next">Draw another sample</button>
+      <button type="button" id="reset" class="secondary">Reset</button>
+    </div>
+  </fieldset>
+
+  <p class="sample" id="sample-label">{{ d.label | escape }}</p>
+
+  <div class="table-wrap" tabindex="0" role="region"
+    aria-label="Expected cost comparison">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Routine (n)</th>
+          <th scope="col">Net savings<br>per 100</th>
+          <th scope="col">Chance B<br>costs less</th>
+          <th scope="col">Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in d.rows %}
+        <tr data-row="{{ forloop.index0 }}">
+          <th scope="row">
+            {{ row.name | escape }}
+            (<span data-field="n">{{ row.n }}</span>)
+          </th>
+          <td data-field="mean">{{ row.mean | escape }}</td>
+          <td data-field="prob">{{ row.prob | escape }}</td>
+          <td class="decision"
+            data-field="action"
+            data-action="{{ row.action | escape }}">
+            {{ row.action | escape }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="note">
+    Positive savings favor B. The probability concerns expected total
+    cost, including failures. Review leaves A in place.
+  </p>
+
+  <div class="annual">
+    <h3>Annual cost comparison</h3>
+
+    <p id="annual">{{ d.annual | escape }}</p>
+    <p id="comparison">{{ d.comparison | escape }}</p>
+
+    <p class="note">
+      Assumed annual volumes: 52 account briefs, 365 CRM syncs,
+      250 support digests and 12 invoice checks.
+      These are projections from the fitted model, before implementation costs.
+    </p>
+  </div>
+
+  <h3>Individual results</h3>
+
+  {% for row in d.rows %}
+  <details data-row="{{ forloop.index0 }}">
+    <summary>{{ row.name | escape }}</summary>
+    <p data-field="observed">{{ row.observed | escape }}</p>
+    <p data-field="interval">{{ row.interval | escape }}</p>
+    <p data-field="threshold">{{ row.threshold | escape }}</p>
+    <p data-field="loss">{{ row.loss | escape }}</p>
+  </details>
+  {% endfor %}
+
+  <p class="note" id="demo-status" role="status" aria-live="polite"></p>
+
+  <noscript>
+    <p>The initial results are shown above. Changing the assumptions
+    requires JavaScript.</p>
+  </noscript>
+</section>
+{% else %}
+<p>The statistical example has not yet been generated.</p>
+{% endif %}
