@@ -18,3 +18,4 @@ exclude:
   - data
   - private
   - .venv
+  - cursorbench-kit
