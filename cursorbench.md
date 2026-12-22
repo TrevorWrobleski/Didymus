@@ -22,7 +22,7 @@ Depending on budget, the recommendation changes:
 
 There were eleven settings (out of the 33) that are clearly beaten by something that costs the same or less, so it is hard to see a case for paying for them if you are starting from scratch. These are every Claude Fable 5.2 setting, every Grok 4.7 setting, GPT-6.2 Sol at Low, and Gemini Neon at Low.
 
-![Grid of seven models by five power settings, marked top pick, worth using, toss-up, skip, or avoid](figures/fig1-verdict-grid-1.png)
+![Grid of seven models by five power settings, marked top pick, worth using, toss-up, skip, or avoid](assets/cursorbench-use-or-avoid.png)
 
 *Figure 1. The verdict for every setting. Red boxes are the eleven I ruled out.*
 
@@ -217,12 +217,11 @@ Everything here can be rerun from this repository.
 
 | File | What it is |
 |---|---|
-| [`cursorbench-analysis.Rmd`](cursorbench-analysis.Rmd) | All of the code, in R Markdown |
-| [`cursorbench-analysis.md`](cursorbench-analysis.md) | The same file with its output, readable on GitHub |
+| [`cursorbench-analysis.Rmd`](cursorbench-analysis.Rmd) | Code in R Markdown |
 | [`data/cursorbench41.csv`](data/cursorbench41.csv) | Published scores and costs for 105 settings of 22 models |
 | [`data/terminal_bench_counts.csv`](data/terminal_bench_counts.csv) | Passes per task for 38 agents, used to measure luck |
 | [`data/deepswe_runs.csv`](data/deepswe_runs.csv) | Run-to-run spread for 70 configurations, used as a cross-check |
-| [`figures/`](figures) | The three figures, which are regenerated each time you knit |
+| [`assets/`](assets) | The three figures |
 
 First, install the packages in R:
 
@@ -240,11 +239,11 @@ If you disagree with my assumptions, you can change the benchmark size, rerun sh
 
 ## Evidence
 
-![Seven small charts, one per model, showing score against cost with error bars for each power setting](figures/fig2-all-error-bars-1.png)
+![Seven small charts, one per model, showing score against cost with error bars for each power setting](assets/cursorbench-all-error-bars.png)
 
 *Figure 2. Error bars for every setting.*
 
-![Score against average cost per task for seven models, with the best score available at each budget marked](figures/fig3-cost-vs-score-1.png)
+![Score against average cost per task for seven models, with the best score available at each budget marked](assets/cursorbench-cost-vs-score.png)
 
 *Figure 3. Performance versus cost, with all of the models together.*
 
