@@ -1,3 +1,10 @@
+---
+layout: default
+title: Which model settings are worth paying for?
+description: Estimated error bars for CursorBench 4.1, and which of 33 model settings are worth paying for.
+wide: true
+---
+
 # Which model settings are worth paying for?
 
 **CursorBench 4.1 with estimated error bars.** Research note, December 22, 2026
@@ -22,7 +29,7 @@ Depending on budget, the recommendation changes:
 
 There were eleven settings (out of the 33) that are clearly beaten by something that costs the same or less, so it is hard to see a case for paying for them if you are starting from scratch. These are every Claude Fable 5.2 setting, every Grok 4.7 setting, GPT-6.2 Sol at Low, and Gemini Neon at Low.
 
-![Grid of seven models by five power settings, marked top pick, worth using, toss-up, skip, or avoid](assets/cursorbench-use-or-avoid.png)
+[![Grid of seven models by five power settings, marked top pick, worth using, toss-up, skip, or avoid]({{ '/assets/cursorbench-use-or-avoid.png' | relative_url }})]({{ '/assets/cursorbench-use-or-avoid.png' | relative_url }})
 
 *Figure 1. The verdict for every setting. Red boxes are the eleven I ruled out.*
 
@@ -94,7 +101,7 @@ Terminal-Bench 2 and DeepSWE also test AI models on long coding tasks, and both 
 | Overlap, two different models | Terminal-Bench 2, 472 pairs | 0.65 | 0.65 |
 | Overlap, one model at two settings | Terminal-Bench 2, 60 pairs | 0.74 | 0.75 |
 
-*Code: [section 3](cursorbench-analysis.md#3-where-the-noise-settings-come-from) of the analysis.*
+*Code: [section 3]({{ '/cursorbench-kit/cursorbench-analysis.html' | relative_url }}#3-where-the-noise-settings-come-from) of the analysis.*
 
 ### Step 2. Work out how big CursorBench is
 
@@ -104,7 +111,7 @@ I searched for the smallest number of attempts that could produce all 105 publis
 
 I settled on **200 tasks with 5 attempts each** (the figures call attempts "runs"). To be cautious, I also ran everything with **110 tasks and 4 attempts each**, which is closer to the size of similar public benchmarks.
 
-*Code: [section 4](cursorbench-analysis.md#4-how-big-is-the-benchmark).*
+*Code: [section 4]({{ '/cursorbench-kit/cursorbench-analysis.html' | relative_url }}#4-how-big-is-the-benchmark).*
 
 ### Step 3. Calculate the variance and the margin of error
 
@@ -129,10 +136,8 @@ Two things stood out to me:
 - **Most of the uncertainty comes from the choice of tasks.** It accounts for 88% of the variance in a single score, so running the same tasks more times would barely help. Adding tasks would.
 - **Using the same tasks helps a great deal.** Without the shared-difficulty row, the margin on this gap would be nearly ±8 points.
 
-<details>
-<summary><b>The formulas</b></summary>
-
-<br>
+<details markdown="1">
+<summary>The formulas</summary>
 
 For a setting with score `p`, let `v = p(1 − p)`. `N` is the number of tasks, `K` the attempts per task, `w` the rerun share, and `r` the overlap.
 
@@ -146,7 +151,7 @@ Gap variance            = (first two rows for A) + (first two rows for B) − sh
 
 </details>
 
-*Code: [section 5](cursorbench-analysis.md#5-error-bars-for-every-setting).*
+*Code: [section 5]({{ '/cursorbench-kit/cursorbench-analysis.html' | relative_url }}#5-error-bars-for-every-setting).*
 
 ### Step 4. Turn margins into verdicts
 
@@ -161,7 +166,7 @@ I compared each setting with every setting that costs the same or less.
 
 To get those chances, I simulated 200,000 sets of "true" scores that are consistent with the published scores and their margins, and then counted how often each setting was beaten. A **top pick** is the highest-scoring setting within a budget.
 
-*Code: [section 6](cursorbench-analysis.md#6-which-settings-to-use-skip-or-avoid) and [section 7](cursorbench-analysis.md#7-best-choice-at-each-budget).*
+*Code: [section 6]({{ '/cursorbench-kit/cursorbench-analysis.html' | relative_url }}#6-which-settings-to-use-skip-or-avoid) and [section 7]({{ '/cursorbench-kit/cursorbench-analysis.html' | relative_url }}#7-best-choice-at-each-budget).*
 
 ### Step 5. Check that the method works
 
@@ -169,7 +174,7 @@ I also wanted to test the method somewhere the answer is known. Terminal-Bench 2
 
 Across 595 pairs of agents and 200 random splits, they agreed **94%** of the time. This tells me that the method is sound, but it does not prove that CursorBench behaves like Terminal-Bench 2.
 
-*Code: [section 3](cursorbench-analysis.md#does-the-method-work-where-the-answer-is-known).*
+*Code: [section 3]({{ '/cursorbench-kit/cursorbench-analysis.html' | relative_url }}#3-where-the-noise-settings-come-from).*
 
 ### What I assumed
 
@@ -209,7 +214,7 @@ In order of how much they concern me:
 2. **Bias in the marking.** Cursor uses AI graders and does not publish an error rate. My margins cover luck, but they do not cover a grader that consistently prefers one model's style. A tilt of 1 to 4 points against Fable 5.2 would be enough to overturn its exclusions, while overturning those for Grok 4.7 would take more than 10.
 3. **Reliance on one model's scores.** Opus 5.6 was released on December 21, so its scores are the newest and the least corroborated. Without them, Fable 5.2 at Low is no longer clearly beaten.
 
-*Code: [section 6](cursorbench-analysis.md#which-assumption-matters-most).*
+*Code: [section 6]({{ '/cursorbench-kit/cursorbench-analysis.html' | relative_url }}#do-the-avoid-verdicts-hold-up).*
 
 ## How to reproduce this
 
@@ -217,11 +222,14 @@ Everything here can be rerun from this repository.
 
 | File | What it is |
 |---|---|
-| [`cursorbench-analysis.Rmd`](cursorbench-analysis.Rmd) | Code in R Markdown |
-| [`data/cursorbench41.csv`](data/cursorbench41.csv) | Published scores and costs for 105 settings of 22 models |
-| [`data/terminal_bench_counts.csv`](data/terminal_bench_counts.csv) | Passes per task for 38 agents, used to measure luck |
-| [`data/deepswe_runs.csv`](data/deepswe_runs.csv) | Run-to-run spread for 70 configurations, used as a cross-check |
-| [`assets/`](assets) | The three figures |
+| [`cursorbench-analysis.Rmd`]({{ '/cursorbench-kit/cursorbench-analysis.Rmd' | relative_url }}) | Code in R Markdown |
+| [Knitted analysis]({{ '/cursorbench-kit/cursorbench-analysis.html' | relative_url }}) | The same analysis as a readable page |
+| [`cursorbench41.csv`]({{ '/cursorbench-kit/cursorbench41.csv' | relative_url }}) | Published scores and costs for 105 settings of 22 models |
+| [`terminal_bench_counts.csv`]({{ '/cursorbench-kit/terminal_bench_counts.csv' | relative_url }}) | Passes per task for 38 agents, used to measure luck |
+| [`deepswe_runs.csv`]({{ '/cursorbench-kit/deepswe_runs.csv' | relative_url }}) | Run-to-run spread for 70 configurations, used as a cross-check |
+| [Figure 1]({{ '/assets/cursorbench-use-or-avoid.png' | relative_url }}) | Verdict for every setting |
+| [Figure 2]({{ '/assets/cursorbench-all-error-bars.png' | relative_url }}) | Error bars for every setting |
+| [Figure 3]({{ '/assets/cursorbench-cost-vs-score.png' | relative_url }}) | Performance versus cost |
 
 First, install the packages in R:
 
@@ -229,7 +237,7 @@ First, install the packages in R:
 install.packages(c("ggplot2", "ggrepel", "MASS", "knitr", "rmarkdown"))
 ```
 
-Then open `cursorbench-analysis.Rmd` in RStudio and click **Knit**, or run this from the repository folder (outside RStudio, you will also need [pandoc](https://pandoc.org/installing.html)):
+Then open `cursorbench-kit/cursorbench-analysis.Rmd` in RStudio and click **Knit**, or run this from the `cursorbench-kit` folder (outside RStudio, you will also need [pandoc](https://pandoc.org/installing.html)):
 
 ```r
 rmarkdown::render("cursorbench-analysis.Rmd")
@@ -239,20 +247,19 @@ If you disagree with my assumptions, you can change the benchmark size, rerun sh
 
 ## Evidence
 
-![Seven small charts, one per model, showing score against cost with error bars for each power setting](assets/cursorbench-all-error-bars.png)
+[![Seven small charts, one per model, showing score against cost with error bars for each power setting]({{ '/assets/cursorbench-all-error-bars.png' | relative_url }})]({{ '/assets/cursorbench-all-error-bars.png' | relative_url }})
 
 *Figure 2. Error bars for every setting.*
 
-![Score against average cost per task for seven models, with the best score available at each budget marked](assets/cursorbench-cost-vs-score.png)
+[![Score against average cost per task for seven models, with the best score available at each budget marked]({{ '/assets/cursorbench-cost-vs-score.png' | relative_url }})]({{ '/assets/cursorbench-cost-vs-score.png' | relative_url }})
 
 *Figure 3. Performance versus cost, with all of the models together.*
 
 The bars in both figures are sized for comparing two models, so they are narrower than the intervals in Table 7. If two bars do not overlap vertically, the gap is larger than its margin of error.
 
-<details>
-<summary><b>Table 7. All 33 settings, with intervals and verdicts</b></summary>
+<details markdown="1">
+<summary>Table 7. All 33 settings, with intervals and verdicts</summary>
 
-<br>
 
 | Model | Setting | Score | 95% interval | Cautious interval | Cost per task | Verdict | Stronger option at the same price or less |
 |---|---|---|---|---|---|---|---|

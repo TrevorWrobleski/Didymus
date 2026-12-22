@@ -6,6 +6,7 @@ Didymus compares the results of two models that attempted the same tasks. It est
 
 [Interactive example](https://trevorwrobleski.github.io/Didymus/) ·
 [Method](https://trevorwrobleski.github.io/Didymus/method.html) ·
+[CursorBench](https://trevorwrobleski.github.io/Didymus/cursorbench.html) ·
 [Four-week plan](https://trevorwrobleski.github.io/Didymus/plan.html)
 
 ## Installation
@@ -174,7 +175,7 @@ The code and data are in [`cursorbench-kit`](cursorbench-kit).
 | `deepswe_runs.csv` | DeepSWE results used to measure luck |
 | `terminal_bench_counts.csv` | Terminal-Bench 2 results used to measure luck and check the method |
 
-To reproduce it, open `cursorbench-analysis.Rmd` in RStudio, install the packages listed at the top, and click Knit.
+To reproduce it, open `cursorbench-kit/cursorbench-analysis.Rmd` in RStudio, install the packages listed at the top, and click Knit. The knitted analysis is also published at [CursorBench analysis](https://trevorwrobleski.github.io/Didymus/cursorbench-kit/cursorbench-analysis.html).
 
 ## Limitations
 

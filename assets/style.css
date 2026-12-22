@@ -30,6 +30,12 @@ footer {
   margin-inline: auto;
 }
 
+body.wide header,
+body.wide main,
+body.wide footer {
+  width: min(100% - 44px, 1120px);
+}
+
 header {
   border-bottom: 1px solid var(--rule);
 }
@@ -142,6 +148,14 @@ img {
   margin-block: 25px;
 }
 
+article a:has(img) {
+  display: block;
+}
+
+article a:has(img) img {
+  margin-block: 25px;
+}
+
 .table-wrap {
   max-width: 100%;
   overflow-x: auto;
@@ -201,6 +215,20 @@ tbody th {
 
 td {
   white-space: nowrap;
+}
+
+body.wide td,
+body.wide th {
+  white-space: normal;
+  text-align: left;
+  vertical-align: top;
+}
+
+body.wide details table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 12px 0 18px;
 }
 
 .demo {
@@ -375,7 +403,10 @@ footer {
 
   header,
   main,
-  footer {
+  footer,
+  body.wide header,
+  body.wide main,
+  body.wide footer {
     width: calc(100% - 32px);
   }
 
