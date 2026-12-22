@@ -33,7 +33,7 @@
     <nav aria-label="Main navigation">
       <a class="wordmark" href="{{ '/' | relative_url }}">Didymus</a>
 
-      <div class="links">
+            <div class="links">
         <a href="{{ '/' | relative_url }}"
           {% if page.url == '/' %}aria-current="page"{% endif %}>
           Overview
@@ -42,6 +42,11 @@
         <a href="{{ '/method.html' | relative_url }}"
           {% if page.url == '/method.html' %}aria-current="page"{% endif %}>
           Method
+        </a>
+
+        <a href="{{ '/cursorbench.html' | relative_url }}"
+          {% if page.url == '/cursorbench.html' %}aria-current="page"{% endif %}>
+          CursorBench
         </a>
 
         <a href="{{ '/plan.html' | relative_url }}"
