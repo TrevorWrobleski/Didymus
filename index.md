@@ -55,6 +55,8 @@ Keeping the overall scores and the location of every disagreement fixed, I calcu
 
 The [method page]({{ '/method.html' | relative_url }}) gives the calculation, the results of applying cost-sensitive rules to the same data, and a simulation study of when it helps to combine evidence across tasks.
 
+Individual results are not always published. Cursor, for example, gives average scores and costs for its own benchmark, but no error bars and no task records. In a [separate note](/Didymus/cursorbench.html), I estimate how far those scores could move by chance and ask which of 33 model settings are worth paying for.
+
 ## What I would build in Warsaw
 
 I would like an engineer to be able to give Didymus the results of a model comparison and obtain a report showing which defaults, if any, ought to change, what those changes are likely to save, and which previously successful tasks would have failed under the proposed rule.
