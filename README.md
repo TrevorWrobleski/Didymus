@@ -159,6 +159,23 @@ assets/demo.js            Interactive controls
 tests/                    Numerical and input validation tests
 ```
 
+## CursorBench note
+
+[Which model settings are worth paying for?](https://trevorwrobleski.github.io/Didymus/cursorbench.html) estimates error bars for CursorBench 4.1, which publishes average scores and costs but not individual results. It compares 33 settings across seven models and finds 11 that are beaten by something costing the same or less.
+
+![Verdict for each of 33 model settings](assets/cursorbench-use-or-avoid.png)
+
+The code and data are in [`cursorbench-kit`](cursorbench-kit).
+
+| File | Contents |
+|---|---|
+| `cursorbench-analysis.Rmd` | The full analysis |
+| `cursorbench41.csv` | Published CursorBench scores and costs |
+| `deepswe_runs.csv` | DeepSWE results used to measure luck |
+| `terminal_bench_counts.csv` | Terminal-Bench 2 results used to measure luck and check the method |
+
+To reproduce it, open `cursorbench-analysis.Rmd` in RStudio, install the packages listed at the top, and click Knit.
+
 ## Limitations
 
 The statistical model assumes representative paired observations, mutually exclusive outcome labels and reasonably stable task distributions.
